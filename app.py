@@ -6,9 +6,35 @@ import streamlit as st
 FILE_PATH = Path(__file__).resolve().parent / "足球球员数据.xlsx"
 
 
+# 有效球员字段（忽略表尾备注/空列）
+DATA_COLUMNS = [
+    "姓名",
+    "位置",
+    "前中后场",
+    "类型",
+    "号码",
+    "俱乐部",
+    "联赛",
+    "国籍",
+    "大洲",
+    "身高",
+    "惯用脚",
+]
+
+
 @st.cache_data
 def load_data(path: str) -> pd.DataFrame:
-    return pd.read_excel(path)
+    df = pd.read_excel(path)
+    df.columns = [str(c).strip() for c in df.columns]
+    # 兼容旧列名「球员」
+    if "球员" in df.columns and "姓名" not in df.columns:
+        df = df.rename(columns={"球员": "姓名"})
+    if "背号" in df.columns and "号码" not in df.columns:
+        df = df.rename(columns={"背号": "号码"})
+    keep = [c for c in DATA_COLUMNS if c in df.columns]
+    if not keep:
+        raise ValueError(f"数据表缺少有效列，当前列名：{list(df.columns)}")
+    return df[keep].copy()
 
 
 def init_state(df: pd.DataFrame) -> None:
