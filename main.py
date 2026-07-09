@@ -45,6 +45,14 @@ def main():
     for i, col in enumerate(df.columns, 1):
         print(f"{i}. {col}")
 
+    # 提示联赛 / 大致位置 / 洲际可选值
+    hint_cols = [("联赛", "联赛"), ("前中后场", "大致位置"), ("大洲", "洲际")]
+    print("\n快捷参考（可在多轮筛选中选择对应编号）：")
+    for col, label in hint_cols:
+        if col in df.columns:
+            opts = sorted(df[col].dropna().astype(str).str.strip().unique().tolist())
+            print(f"  {label}（{col}）：{', '.join(opts)}")
+
     current_df = df.copy()
     remaining_cols = list(df.columns)
 
@@ -74,9 +82,17 @@ def main():
 
         selected_col = remaining_cols[choice_idx]
 
+        if selected_col in {"联赛", "前中后场", "大洲", "类型", "惯用脚", "位置"}:
+            opts = sorted(
+                current_df[selected_col].dropna().astype(str).str.strip().unique().tolist()
+            )
+            print(f"可选「{selected_col}」：{', '.join(opts)}")
+
         value = input(f"请输入 '{selected_col}' 的筛选值：").strip()
 
-        mask = current_df[selected_col].astype(str).str.lower() == value.lower()
+        mask = (
+            current_df[selected_col].astype(str).str.strip().str.lower() == value.lower()
+        )
         filtered_df = current_df[mask]
 
         if filtered_df.empty:
